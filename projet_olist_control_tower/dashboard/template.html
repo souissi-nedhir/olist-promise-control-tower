@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Promise-to-Experience Control Tower — Olist</title>
+<style>
+:root{
+  --plane:#f3f4f1; --surface:#fcfcfb; --ink:#1d2430; --ink2:#4c5361; --muted:#80868f;
+  --grid:#e3e4de; --axis:#c3c2b7; --line:rgba(29,36,48,.12);
+  --s1:#2a78d6; --s2:#eb6834; --s3:#1baf7a; --s7:#6250d6;
+  --good:#0ca30c; --warn:#fab219; --bad:#d03b3b; --none:#a9adb3;
+  --goodText:#006300; --badText:#b02a2a; --warnText:#8a5a00;
+  --nav:#17324d; --navInk:#e9eef4; --navMuted:#9fb2c6; --accent:#2a78d6;
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plane);color:var(--ink);font-size:14px;line-height:1.45}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh;background:linear-gradient(to right,var(--nav) 232px,transparent 232px)}
+nav{background:var(--nav);color:var(--navInk);padding:22px 16px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:4px}
+.brand{font-size:17px;font-weight:600;line-height:1.25;margin:0 6px 4px}
+.brand-sub{color:var(--navMuted);font-size:12px;margin:0 6px 22px}
+nav button{all:unset;cursor:pointer;display:block;padding:9px 10px;border-radius:6px;color:var(--navInk);font-size:14px}
+nav button small{display:block;color:var(--navMuted);font-size:12px}
+nav button:hover{background:rgba(255,255,255,.07)}
+nav button[aria-current="page"]{background:#fff;color:var(--nav)}
+nav button[aria-current="page"] small{color:#46607a}
+nav button:focus-visible{outline:2px solid #8fc0ff;outline-offset:2px}
+.navfoot{margin-top:auto;color:var(--navMuted);font-size:11.5px;line-height:1.5;padding:0 6px}
+main{padding:20px 28px 40px;min-width:0}
+.filters{display:flex;flex-wrap:wrap;gap:14px;align-items:end;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin-bottom:18px}
+.filters label{display:flex;flex-direction:column;font-size:12px;color:var(--ink2);gap:3px}
+.filters select{font:inherit;font-size:13.5px;padding:5px 8px;border:1px solid #c9ccd1;border-radius:6px;background:#fff;color:var(--ink);min-width:150px}
+.filters .note{margin-left:auto;font-size:12px;color:var(--muted);max-width:360px}
+h1{font-size:22px;font-weight:600;margin:4px 0 2px}
+.lede{color:var(--ink2);margin:0 0 16px;max-width:900px}
+h2{font-size:15.5px;font-weight:600;margin:0 0 2px}
+.sub{color:var(--muted);font-size:12.5px;margin:0 0 10px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:3px}
+button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.tile:hover{border-color:#9db9dc}
+button.tile:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.tile .k{font-size:12.5px;color:var(--ink2)}
+.tile .v{font-size:25px;font-weight:600;letter-spacing:-.01em;line-height:1.15}
+.tile .t{font-size:12px;color:var(--muted)}
+.status{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600}
+.status i{width:9px;height:9px;border-radius:50%;display:inline-block}
+.st-good{color:var(--goodText)} .st-good i{background:var(--good)}
+.st-warn{color:var(--warnText)} .st-warn i{background:var(--warn)}
+.st-bad{color:var(--badText)} .st-bad i{background:var(--bad)}
+.st-none{color:var(--muted)} .st-none i{background:var(--none)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px 16px;margin-bottom:16px;min-width:0}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.grid32{display:grid;grid-template-columns:3fr 2fr;gap:16px}
+@media (max-width:1100px){.grid2,.grid32{grid-template-columns:1fr}.app{grid-template-columns:1fr}nav{position:static;height:auto}}
+svg text{font-family:inherit}
+.axis text{fill:var(--muted);font-size:11px}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:12px;color:var(--ink2);margin:4px 0 0}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:10px;border-radius:2px;display:inline-block}
+.lk{width:16px;height:0;border-top:2px solid;display:inline-block}
+.lk.dash{border-top-style:dashed}
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;font-weight:600;color:var(--ink2);border-bottom:1px solid var(--axis);padding:6px 8px}
+td{border-bottom:1px solid var(--grid);padding:5px 8px;font-variant-numeric:tabular-nums}
+td.num,th.num{text-align:right}
+.tip{position:fixed;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 2px 10px rgba(0,0,0,.12);border-radius:8px;padding:8px 10px;font-size:12px;display:none;z-index:9;max-width:280px}
+.tip b{font-size:14px}
+.callout{border-left:3px solid var(--accent);padding:6px 12px;background:#f2f6fb;color:var(--ink);font-size:13px;margin:8px 0 0}
+.callout.warn{border-color:var(--warn);background:#fdf7ea}
+.pill{display:inline-block;font-size:11.5px;padding:1px 7px;border-radius:10px;background:#eef0f2;color:var(--ink2)}
+.ribbon-row{display:grid;grid-template-columns:150px 1fr;align-items:center;gap:10px;margin:8px 0}
+.ribbon-row .lab{font-size:12.5px;color:var(--ink2)}
+.view{display:none}.view.on{display:block}
+.src{font-size:11.5px;color:var(--muted);margin-top:8px}
+</style>
+</head>
+<body>
+<div class="app">
+<nav aria-label="Vues du tableau de bord">
+  <div class="brand">Tour de contrôle de la promesse</div>
+  <div class="brand-sub">Olist · prototype historique 2017-2018</div>
+  <button data-view="v1" aria-current="page">Tour de contrôle<small>U1 · direction des opérations</small></button>
+  <button data-view="v2">Vendeurs<small>U2 · performance vendeurs</small></button>
+  <button data-view="v3">Routes et régions<small>U3 · logistique</small></button>
+  <button data-view="v4">Expérience et alerte<small>U4 · expérience client</small></button>
+  <button data-view="v5">Qualité des données<small>Tous · audit</small></button>
+  <div class="navfoot">Données : Olist, échantillon public (GitHub olist/work-at-olist-data, identique à Kaggle). Cibles = hypothèses du projet, fixées sur la référence janv.-août 2017. Aucune donnée en temps réel.</div>
+</nav>
+<main>
+  <div class="filters" role="group" aria-label="Filtres">
+    <label>Période<select id="f-p"></select></label>
+    <label>État du client<select id="f-st"></select></label>
+    <label>Catégorie principale<select id="f-c"></select></label>
+    <label>Seuil de l'alerte K12<select id="f-th"><option value="1">Remise en retard de plus d'un jour</option><option value="0">Remise en retard, même d'une heure</option></select></label>
+    <div class="note" id="f-note"></div>
+  </div>
+
+  <section class="view on" id="v1" aria-labelledby="h1-v1">
+    <h1 id="h1-v1">La promesse de livraison est-elle tenue ?</h1>
+    <p class="lede" id="v1-lede"></p>
+    <div class="tiles" id="v1-tiles"></div>
+    <div class="card">
+      <h2>Ruban de la promesse : où passent les jours promis</h2>
+      <p class="sub">Médianes par commande livrée (K4) ; le trait noir est le délai promis médian. La zone hachurée va jusqu'à ce trait ; sa valeur affichée est la médiane des marges par commande (les médianes ne s'additionnent pas exactement).</p>
+      <div id="ribbon"></div>
+      <div class="legend" id="ribbon-legend"></div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h2>K1 · Commandes livrées à l'heure, par mois d'achat</h2><p class="sub">Ligne pleine = cible (97,4 %) · pointillés = plancher mensuel (96,5 %) · zone grise = contexte S2 2017 (hors référence)</p><div id="c-k1"></div></div>
+      <div class="card"><h2>K3 · Marge de promesse médiane hors routes critiques (jours)</h2><p class="sub">À lire avec K1 : raccourcir la marge n'est permis que si K1 est vert deux mois de suite · ligne pleine = cible (11 j)</p><div id="c-k3"></div></div>
+    </div>
+    <div class="card"><h2>K13 · Indice saisonnier (volume du mois ÷ tendance 2017)</h2><p class="sub">Anticipation : novembre 2017 = 1,30 (Black Friday) avec 12,4 % de retards. Une seule année observée : la répétition du pic est une hypothèse.</p><div id="c-k13"></div></div>
+  </section>
+
+  <section class="view" id="v2" aria-labelledby="h1-v2">
+    <h1 id="h1-v2">Quels vendeurs fragilisent la promesse ?</h1>
+    <p class="lede">Le vendeur est le premier maillon contrôlable : quand la remise au transporteur dépasse la date limite, le risque de retard client est multiplié (K12).</p>
+    <div class="tiles" id="v2-tiles"></div>
+    <div class="grid32">
+      <div class="card"><h2>Matrice vendeurs actifs : remise tardive × note moyenne</h2><p class="sub" id="v2-sub"></p><div id="c-sellers"></div></div>
+      <div class="card"><h2>K5 · Remise à temps par mois</h2><p class="sub">Ligne pleine = cible (93,5 %) · pointillés = référence (91,3 %)</p><div id="c-k5"></div></div>
+    </div>
+    <div class="card"><h2>Zone rouge : vendeurs actifs avec plus de 20 % de remises tardives</h2><p class="sub">Triés par volume. Identifiants anonymisés par Olist (8 premiers caractères).</p><div id="t-red"></div></div>
+  </section>
+
+  <section class="view" id="v3" aria-labelledby="h1-v3">
+    <h1 id="h1-v3">Quelles routes sont lentes ou mal promises ?</h1>
+    <p class="lede">Route = État du vendeur principal → État du client. Les routes critiques sont figées sur la référence : MG→BA, SP→PE, SP→SC.</p>
+    <div class="tiles" id="v3-tiles"></div>
+    <div class="card"><h2>Taux de retard : État du vendeur × région du client</h2><p class="sub">Commandes livrées de la période. Cases de moins de 30 commandes grisées.</p><div id="c-heat"></div></div>
+    <div class="card"><h2>K8 · Calibrage de la promesse par route (routes ≥ 100 commandes livrées)</h2><p class="sub">90ᵉ centile de (livraison − date promise), en jours. Au-dessus de 0 : plus de 10 % de retards (sous-promise). Sous −7 : 90 % des colis arrivent au moins 7 jours en avance (raccourcissable).</p><div id="c-k8"></div><div class="legend" id="k8-legend"></div></div>
+  </section>
+
+  <section class="view" id="v4" aria-labelledby="h1-v4">
+    <h1 id="h1-v4">Quelles commandes risquent un mauvais avis ?</h1>
+    <p class="lede">Les avis négatifs se concentrent juste après la date promise. Pour les commandes en retard, l'enquête part le plus souvent avant que le colis soit reçu.</p>
+    <div class="tiles" id="v4-tiles"></div>
+    <div class="grid2">
+      <div class="card"><h2>Avis négatifs selon l'écart à la date promise</h2><p class="sub">Part des notes 1-2 par tranche de (livraison − date promise). Association, pas causalité.</p><div id="c-cliff"></div></div>
+      <div class="card"><h2>K10 · Commandes en retard : avis avant ou après livraison</h2><p class="sub">Part d'avis négatifs selon le moment où l'enquête a été créée</p><div id="c-pre"></div></div>
+    </div>
+    <div class="card"><h2>K12 · Simulation de l'alerte précoce « remise tardive »</h2><p class="sub" id="k12-sub"></p><div id="k12"></div></div>
+  </section>
+
+  <section class="view" id="v5" aria-labelledby="h1-v5">
+    <h1 id="h1-v5">Peut-on faire confiance aux chiffres ?</h1>
+    <p class="lede">Chaque règle de nettoyage est tracée avec le nombre de lignes avant et après. Les contrôles après transformation réconcilient le modèle avec les fichiers bruts.</p>
+    <div class="card"><h2>Contrôles qualité après transformation</h2><div id="t-qc"></div></div>
+    <div class="card"><h2>Journal de l'ETL</h2><div id="t-journal"></div></div>
+  </section>
+</main>
+</div>
+<div class="tip" id="tip" role="tooltip"></div>
+<script id="data" type="application/json">/*__DATA__*/</script>
+<script>
+"use strict";
+const DATA = JSON.parse(document.getElementById("data").textContent);
+const DI = DATA.dict, O = DATA.o, V = DATA.v, REF = DATA.ref.references, CIB = DATA.ref.cibles;
+const NO = O.p.length, NV = V.p.length;
+const CRIT = new Set(DI.routes_critiques.map(r => DI.routes.indexOf(r)));
+const MON = DI.mois;
+const STAT_FR = {delivered: "livrée", shipped: "expédiée", canceled: "annulée", unavailable: "indisponible", invoiced: "facturée", processing: "en préparation", created: "créée", approved: "approuvée"};
+const F = {p: 0, st: -1, c: -1, th: 1};
+const fmt = (x, d = 1) => x == null || isNaN(x) ? "–" : x.toLocaleString("fr-FR", {minimumFractionDigits: d, maximumFractionDigits: d});
+const pct = (x, d = 1) => x == null || isNaN(x) ? "–" : fmt(x * 100, d) + " %";
+const mean = a => a.length ? a.reduce((s, x) => s + x, 0) / a.length : NaN;
+function quant(a, q) { if (!a.length) return NaN; const s = Float64Array.from(a).sort(); const h = (s.length - 1) * q, lo = Math.floor(h); return s[lo] + (h - lo) * ((s[lo + 1] ?? s[lo]) - s[lo]); }
+const median = a => quant(a, .5);
+const el = (t, attrs = {}, txt) => { const e = document.createElementNS("http://www.w3.org/2000/svg", t); for (const k in attrs) e.setAttribute(k, attrs[k]); if (txt != null) e.textContent = txt; return e; };
+const h = (t, cls, txt) => { const e = document.createElement(t); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+const monthsOfPeriod = p => p < 0 ? MON.length : new Set(O.m.filter((m, i) => O.p[i] === p)).size;
+
+// ---------- sélection ----------
+function selO(opts = {}) {
+  const out = [];
+  for (let i = 0; i < NO; i++) {
+    if (!opts.allPeriods && F.p >= 0 && O.p[i] !== F.p) continue;
+    if (F.st >= 0 && O.st[i] !== F.st) continue;
+    if (F.c >= 0 && O.c[i] !== F.c) continue;
+    out.push(i);
+  }
+  return out;
+}
+function selV(opts = {}) {
+  const out = [];
+  for (let i = 0; i < NV; i++) {
+    if (!opts.allPeriods && F.p >= 0 && V.p[i] !== F.p) continue;
+    if (F.st >= 0 && V.st[i] !== F.st) continue;
+    if (F.c >= 0 && V.c[i] !== F.c) continue;
+    out.push(i);
+  }
+  return out;
+}
+
+// ---------- indicateurs (mêmes règles que les fiches de l'étape 5) ----------
+function kpis(ix, iv, nMonths) {
+  const K = {};
+  const L = ix.filter(i => O.lv[i] === 1);
+  K.nL = L.length; K.nAll = ix.length;
+  K.k1 = 1 - mean(L.map(i => O.late[i]));
+  const lateIx = L.filter(i => O.late[i] === 1);
+  K.k2 = mean(lateIx.map(i => O.rj[i]));
+  const nc = L.filter(i => !CRIT.has(O.r[i]));
+  K.k3 = median(nc.map(i => -O.rj[i])); K.k3n = nc.length;
+  const nn = (arr, sc) => arr.filter(x => x != null).map(x => x / sc);
+  K.k4 = {val: median(nn(L.map(i => O.sv[i]), 100)), ven: median(nn(L.map(i => O.sn[i]), 10)), tra: median(nn(L.map(i => O.sp[i]), 10)),
+          prom: median(nn(L.map(i => O.dp[i]), 10)), marge: median(L.filter(i => O.dp[i] != null && O.dr[i] != null).map(i => (O.dp[i] - O.dr[i]) / 10))};
+  const VR = iv.filter(i => V.lv[i] === 1 && V.lt[i] != null);
+  K.k5 = 1 - mean(VR.map(i => V.lt[i])); K.k5n = VR.length;
+  const by = new Map();
+  for (const i of VR) { const s = V.v[i]; const e = by.get(s) || [0, 0, 0, 0]; e[0]++; e[1] += V.lt[i]; if (V.n[i] != null) { e[2] += V.n[i]; e[3]++; } by.set(s, e); }
+  const seuil = 2 * nMonths; const act = [];
+  by.forEach((e, s) => { if (e[0] >= seuil) act.push({s, n: e[0], lh: e[1] / e[0], note: e[3] ? e[2] / e[3] : NaN}); });
+  K.k6 = mean(act.map(a => a.lh > .2 ? 1 : 0)); K.actifs = act; K.seuil = seuil;
+  const VL = iv.filter(i => V.lv[i] === 1);
+  const VC = VL.filter(i => CRIT.has(V.r[i]));
+  K.k7 = mean(VC.map(i => V.late[i])); K.k7n = VC.length; K.reseau = mean(VL.map(i => V.late[i]));
+  const rmap = new Map();
+  for (const i of L) { const r = O.r[i]; if (r < 0) continue; (rmap.get(r) || rmap.set(r, []).get(r)).push(O.rj[i]); }
+  K.k8 = []; rmap.forEach((a, r) => { if (a.length >= 100) K.k8.push({r: DI.routes[r], n: a.length, p90: quant(a, .9), late: mean(a.map(x => x > 0 ? 1 : 0))}); });
+  const A = L.filter(i => O.n[i] != null);
+  K.k9 = mean(A.map(i => O.n[i] <= 2 ? 1 : 0)); K.k11 = mean(A.map(i => O.n[i]));
+  const AL = A.filter(i => O.late[i] === 1), AO = A.filter(i => O.late[i] === 0);
+  K.k10 = mean(AL.map(i => O.n[i] <= 2 ? 1 : 0)); K.k10n = AL.length; K.k10b = mean(AO.map(i => O.n[i] <= 2 ? 1 : 0));
+  const pre = AL.filter(i => O.pre[i] === 1), post = AL.filter(i => O.pre[i] === 0);
+  K.k10pre = {share: pre.length / (AL.length || 1), neg: mean(pre.map(i => O.n[i] <= 2 ? 1 : 0)), n: pre.length};
+  K.k10post = {neg: mean(post.map(i => O.n[i] <= 2 ? 1 : 0)), n: post.length};
+  const sf = F.th === 1 ? O.s1 : O.s0;
+  const S = ix.filter(i => sf[i] != null), SL = S.filter(i => O.lv[i] === 1);
+  const sig = SL.filter(i => sf[i] === 1), nos = SL.filter(i => sf[i] === 0);
+  K.k12 = {share: mean(S.map(i => sf[i])), prec: mean(sig.map(i => O.late[i])), base: mean(nos.map(i => O.late[i])),
+           cov: mean(SL.filter(i => O.late[i] === 1).map(i => sf[i])), nsig: S.filter(i => sf[i] === 1).length,
+           nsigUndel: S.filter(i => sf[i] === 1 && O.lv[i] !== 1).length, sample: S.filter(i => sf[i] === 1)};
+  K.k12.lift = K.k12.prec / K.k12.base;
+  K.cliff = A;
+  return K;
+}
+function monthly(fn) {
+  const all = selO({allPeriods: true}); const byM = MON.map(() => []);
+  for (const i of all) byM[O.m[i]].push(i);
+  return byM.map(fn);
+}
+function monthlyV(fn) {
+  const all = selV({allPeriods: true}); const byM = MON.map(() => []);
+  for (const i of all) byM[V.m[i]].push(i);
+  return byM.map(fn);
+}
+
+// ---------- statuts (règles par fiche) ----------
+function status(val, base, target, higherBetter, n, minN = 100) {
+  if (val == null || isNaN(val)) return ["st-none", "Sans donnée"];
+  if (n != null && n < minN) return ["st-none", "Volume insuffisant"];
+  const better = (a, b) => higherBetter ? a >= b : a <= b;
+  if (better(val, target)) return ["st-good", "Cible atteinte"];
+  if (better(val, base)) return ["st-warn", "Entre référence et cible"];
+  return ["st-bad", "Pire que la référence"];
+}
+function tile(host, o) {
+  const t = h(o.view ? "button" : "div", "tile");
+  if (o.view) { t.type = "button"; t.addEventListener("click", () => show(o.view)); t.setAttribute("aria-label", o.k + " : " + o.v + ". Ouvrir la vue détaillée"); }
+  t.append(h("span", "k", o.k), h("span", "v", o.v));
+  if (o.st) { const s = h("span", "status " + o.st[0]); s.append(h("i"), document.createTextNode(o.st[1])); t.append(s); }
+  if (o.t) t.append(h("span", "t", o.t));
+  host.append(t);
+}
+
+// ---------- graphiques ----------
+const tip = document.getElementById("tip");
+function showTip(ev, lines) { tip.replaceChildren(); lines.forEach((l, j) => { const d = h("div"); if (j === 0) { const b = h("b", null, l); d.append(b); } else d.textContent = l; tip.append(d); }); tip.style.display = "block"; const x = Math.min(ev.clientX + 14, innerWidth - 290); tip.style.left = x + "px"; tip.style.top = (ev.clientY + 14) + "px"; }
+function hideTip() { tip.style.display = "none"; }
+const monthLabel = m => { const [y, mm] = m.split("-"); return ["janv.", "févr.", "mars", "avr.", "mai", "juin", "juil.", "août", "sept.", "oct.", "nov.", "déc."][+mm - 1] + " " + y.slice(2); };
+
+function lineChart(host, vals, o) {
+  host.replaceChildren();
+  const W = Math.max(360, Math.round(host.getBoundingClientRect().width) || 640), H = o.h || 220, ml = 56, mr = 14, mt = 10, mb = 26, iw = W - ml - mr, ih = H - mt - mb;
+  const MM = o.months || MON;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": o.aria});
+  const finite = vals.filter(v => v != null && !isNaN(v)).concat(o.refs ? o.refs.map(r => r.v) : []);
+  let lo = o.min ?? Math.min(...finite), hi = o.max ?? Math.max(...finite);
+  const pad = (hi - lo) * .12 || 1; if (o.min == null) lo -= pad; if (o.max == null) hi += pad;
+  const x = i => ml + iw * (i + .5) / vals.length, y = v => mt + ih * (1 - (v - lo) / (hi - lo));
+  MM.forEach((m, i) => { if (DATA.dict.periodes[periodOfMonth(i)] === "Contexte S2 2017") svg.append(el("rect", {x: ml + iw * i / vals.length, y: mt, width: iw / vals.length, height: ih, fill: "#eef0ec"})); });
+  const ticks = 4; for (let k = 0; k <= ticks; k++) { const v = lo + (hi - lo) * k / ticks; const yy = y(v); svg.append(el("line", {x1: ml, x2: W - mr, y1: yy, y2: yy, stroke: "var(--grid)"})); svg.append(el("text", {x: ml - 6, y: yy + 4, "text-anchor": "end", class: "axis", fill: "var(--muted)", "font-size": 11}, o.tick(v))); }
+  const stepL = Math.max(1, Math.ceil(52 / (iw / MM.length))); MM.forEach((m, i) => { if (i % stepL === 0) svg.append(el("text", {x: x(i), y: H - 8, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11}, monthLabel(m))); });
+  (o.refs || []).forEach(r => svg.append(el("line", {x1: ml, x2: W - mr, y1: y(r.v), y2: y(r.v), stroke: r.c || "var(--ink2)", "stroke-width": 1.5, "stroke-dasharray": r.dash ? "5 4" : null})));
+  let d = ""; vals.forEach((v, i) => { if (v == null || isNaN(v)) return; d += (d && vals[i - 1] != null && !isNaN(vals[i - 1]) ? "L" : "M") + x(i) + " " + y(v); });
+  svg.append(el("path", {d, fill: "none", stroke: o.color || "var(--s1)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round"}));
+  vals.forEach((v, i) => { if (v == null || isNaN(v)) return; const lowN = o.ns && o.ns[i] < (o.minN || 100); svg.append(el("circle", {cx: x(i), cy: y(v), r: 4, fill: lowN ? "var(--surface)" : (o.color || "var(--s1)"), stroke: lowN ? (o.color || "var(--s1)") : "var(--surface)", "stroke-width": 2})); });
+  const cross = el("line", {y1: mt, y2: mt + ih, stroke: "var(--axis)", visibility: "hidden"}); svg.append(cross);
+  const hit = el("rect", {x: ml, y: mt, width: iw, height: ih, fill: "transparent"}); svg.append(hit);
+  hit.addEventListener("pointermove", ev => { const r = svg.getBoundingClientRect(); const px = (ev.clientX - r.left) * W / r.width; const i = Math.max(0, Math.min(vals.length - 1, Math.floor((px - ml) / iw * vals.length))); cross.setAttribute("x1", x(i)); cross.setAttribute("x2", x(i)); cross.setAttribute("visibility", "visible"); showTip(ev, [o.tick(vals[i]), monthLabel(MM[i]) + (o.ns ? " · " + o.ns[i].toLocaleString("fr-FR") + " " + (o.nLabel || "obs.") : "")]); });
+  hit.addEventListener("pointerleave", () => { cross.setAttribute("visibility", "hidden"); hideTip(); });
+  host.append(svg);
+}
+const P_OF_M = MON.map((m, i) => { const j = O.m.indexOf(i); return O.p[j]; });
+const periodOfMonth = i => P_OF_M[i];
+
+function hbar(host, rows, o) {
+  host.replaceChildren();
+  const W = Math.max(360, Math.round(host.getBoundingClientRect().width) || 640), rh = 26, ml = o.ml || 120, mr = 150, H = rows.length * rh + 30;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": o.aria});
+  const lo = o.min, hi = o.max, x = v => ml + (W - ml - mr) * (v - lo) / (hi - lo);
+  [lo, 0, hi].concat(o.ticks || []).forEach(v => { if (v < lo || v > hi) return; svg.append(el("line", {x1: x(v), x2: x(v), y1: 4, y2: H - 22, stroke: v === 0 ? "var(--axis)" : "var(--grid)"})); svg.append(el("text", {x: x(v), y: H - 6, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11}, o.tick(v))); });
+  rows.forEach((r, k) => { const yy = 6 + k * rh; const a = x(Math.max(lo, Math.min(0, r.v))), b = x(Math.min(hi, Math.max(0, r.v)));
+    svg.append(el("text", {x: ml - 8, y: yy + 14, "text-anchor": "end", fill: "var(--ink)", "font-size": 12}, r.label));
+    const bar = el("rect", {x: a, y: yy + 3, width: Math.max(2, b - a), height: 16, rx: 3, fill: r.c}); svg.append(bar);
+    svg.append(el("text", {x: (r.v >= 0 ? b + 6 : b + 6), y: yy + 15, fill: "var(--ink2)", "font-size": 11.5}, o.tick(r.v) + (r.extra ? "  " + r.extra : "")));
+    bar.addEventListener("pointermove", ev => showTip(ev, r.tip)); bar.addEventListener("pointerleave", hideTip); });
+  host.append(svg);
+}
+
+// ---------- vues ----------
+let K = null, KREF = null;
+function render() {
+  const ix = selO(), iv = selV(); const nM = monthsOfPeriod(F.p);
+  K = kpis(ix, iv, nM);
+  window.__KPI = K;
+  const pName = F.p >= 0 ? DI.periodes[F.p] : "Toute la période";
+  document.getElementById("f-note").textContent = `${pName} · ${K.nAll.toLocaleString("fr-FR")} commandes, dont ${K.nL.toLocaleString("fr-FR")} livrées. Statuts : cibles globales, fixées sur la référence.`;
+  renderV1(); renderV2(); renderV3(); renderV4();
+}
+function renderV1() {
+  document.getElementById("v1-lede").textContent = "Chaque tuile compare la période choisie à sa référence (janv.-août 2017) et à sa cible. Cliquez une tuile pour ouvrir la vue de diagnostic.";
+  const T = document.getElementById("v1-tiles"); T.replaceChildren();
+  const k1s = status(K.k1 * 100, REF["K1 % à l'heure"], CIB["O1 K1 cible"], true, K.nL);
+  tile(T, {k: "OG · Avis négatifs (K9)", v: pct(K.k9), st: status(K.k9 * 100, REF["K9 % avis négatifs"], CIB["OG K9 cible (dérivée de O1)"], false, K.nL), t: `Réf. ${fmt(REF["K9 % avis négatifs"])} % · cible ≤ ${fmt(CIB["OG K9 cible (dérivée de O1)"])} %`, view: "v4"});
+  tile(T, {k: "O1 · Livrées à l'heure (K1)", v: pct(K.k1), st: k1s, t: `Réf. ${fmt(REF["K1 % à l'heure"])} % · cible ≥ ${fmt(CIB["O1 K1 cible"])} %`});
+  let k3s = status(K.k3, REF["K3 marge médiane (j) hors routes critiques"], CIB["O2 K3 cible (hors routes critiques)"], false, K.k3n);
+  if (k1s[0] === "st-bad") k3s = ["st-bad", "Bloqué : K1 pire que la référence"]; else if (k3s[0] === "st-good" && k1s[0] !== "st-good") k3s = ["st-warn", "Cible atteinte, mais K1 pas au vert"];
+  tile(T, {k: "O2 · Marge médiane hors routes critiques (K3)", v: fmt(K.k3, 0) + " j", st: k3s, t: `Réf. ${fmt(REF["K3 marge médiane (j) hors routes critiques"], 0)} j · cible ≤ ${fmt(CIB["O2 K3 cible (hors routes critiques)"], 0)} j`, view: "v3"});
+  tile(T, {k: "O3 · Remise à temps (K5)", v: pct(K.k5), st: status(K.k5 * 100, REF["K5 % remise à temps"], CIB["O3 K5 cible"], true, K.k5n), t: `Réf. ${fmt(REF["K5 % remise à temps"])} % · cible ≥ ${fmt(CIB["O3 K5 cible"])} %`, view: "v2"});
+  tile(T, {k: "O4 · Retard des routes critiques (K7)", v: pct(K.k7), st: status(K.k7 * 100, REF["K7 % retard routes critiques"], CIB["O4 K7 cible"], false, K.k7n), t: `Réf. ${fmt(REF["K7 % retard routes critiques"])} % · cible ≤ ${fmt(CIB["O4 K7 cible"])} % · ${K.k7n} cmd`, view: "v3"});
+  tile(T, {k: "O5 · Avis négatifs si retard (K10)", v: pct(K.k10), st: status(K.k10 * 100, REF["K10 % négatifs | retard"], CIB["O5 K10 cible"], false, K.k10n), t: `Réf. ${fmt(REF["K10 % négatifs | retard"])} % · cible ≤ ${fmt(CIB["O5 K10 cible"])} % · ${K.k10n} avis`, view: "v4"});
+  // ruban
+  const R = document.getElementById("ribbon"); R.replaceChildren();
+  const ixR = []; for (let i = 0; i < NO; i++) if (O.p[i] === 0 && (F.st < 0 || O.st[i] === F.st) && (F.c < 0 || O.c[i] === F.c)) ixR.push(i);
+  const KR = kpis(ixR, [], 8); KREF = KR;
+  const maxD = Math.max(KR.k4.prom, K.k4.prom) * 1.02;
+  const rowR = (label, k4) => { const row = h("div", "ribbon-row"); row.append(h("div", "lab", label)); const W = Math.max(360, Math.round(R.getBoundingClientRect().width - 160) || 640), H = 34; const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": `${label} : validation ${fmt(k4.val, 2)} j, vendeur ${fmt(k4.ven)} j, transport ${fmt(k4.tra)} j, marge médiane ${fmt(k4.marge)} j, promis ${fmt(k4.prom)} j`});
+    const rest = Math.max(0, k4.prom - k4.val - k4.ven - k4.tra);
+    const segs = [["Validation", k4.val, "var(--s7)", k4.val], ["Vendeur", k4.ven, "var(--s2)", k4.ven], ["Transport", k4.tra, "var(--s1)", k4.tra], ["Marge restante", rest, "url(#hatch" + label.length + ")", k4.marge]];
+    const defs = el("defs"); const pat = el("pattern", {id: "hatch" + label.length, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)"}); pat.append(el("rect", {width: 6, height: 6, fill: "#e6efe6"}), el("line", {x1: 0, y1: 0, x2: 0, y2: 6, stroke: "#7fb87f", "stroke-width": 2})); defs.append(pat); svg.append(defs);
+    let x0 = 0; const sc = v => (W - 4) * v / maxD;
+    segs.forEach(([n, v, c, shown]) => { if (!(v > 0)) return; const w = Math.max(3, sc(v)); const r = el("rect", {x: x0, y: 4, width: Math.max(1, w - 2), height: 24, rx: 3, fill: c}); svg.append(r); const txt = n === "Marge restante" ? `${n} (médiane ${fmt(shown, 1)} j)` : `${n} ${fmt(shown, shown < 1 ? 2 : 1)} j`; if (w > txt.length * 7 + 14) svg.append(el("text", {x: x0 + 8, y: 20, fill: c.startsWith("url") ? "#1f4d1f" : "#fff", "font-size": 12.5, "font-weight": 600}, txt)); r.addEventListener("pointermove", ev => showTip(ev, [fmt(shown, shown < 1 ? 2 : 1) + " jours", n + " · " + label])); r.addEventListener("pointerleave", hideTip); x0 += w; });
+    svg.append(el("line", {x1: sc(k4.prom) + 1, x2: sc(k4.prom) + 1, y1: 0, y2: 32, stroke: "var(--ink)", "stroke-width": 2}));
+    row.append(svg); R.append(row); };
+  rowR("Référence janv.-août 2017", KR.k4);
+  rowR(F.p >= 0 ? DI.periodes[F.p] : "Toute la période", K.k4);
+  const lg = document.getElementById("ribbon-legend"); lg.replaceChildren();
+  [["Validation du paiement", "var(--s7)"], ["Vendeur : validation → remise au transporteur", "var(--s2)"], ["Transport : remise → livraison", "var(--s1)"], ["Marge restante avant la date promise", "#9cc89c"]].forEach(([n, c]) => { const s = h("span"); const sw = h("i", "sw"); sw.style.background = c; s.append(sw, document.createTextNode(n)); lg.append(s); });
+  const s2 = h("span"); const lk = h("i", "lk"); lk.style.borderColor = "var(--ink)"; s2.append(lk, document.createTextNode(`Date promise (médiane ${fmt(K.k4.prom)} j)`)); lg.append(s2);
+  // séries mensuelles
+  const k1m = monthly(ix => { const L = ix.filter(i => O.lv[i] === 1); return [1 - mean(L.map(i => O.late[i])), L.length]; });
+  lineChart(document.getElementById("c-k1"), k1m.map(a => a[0] * 100), {aria: "Taux de livraison à l'heure par mois", tick: v => fmt(v, 1) + " %", ns: k1m.map(a => a[1]), nLabel: "livrées", refs: [{v: CIB["O1 K1 cible"], c: "var(--goodText)"}, {v: CIB["O1 K1 plancher mensuel"], dash: true, c: "var(--ink2)"}], max: 100});
+  const k3m = monthly(ix => { const L = ix.filter(i => O.lv[i] === 1 && !CRIT.has(O.r[i])); return [median(L.map(i => -O.rj[i])), L.length]; });
+  lineChart(document.getElementById("c-k3"), k3m.map(a => a[0]), {aria: "Marge de promesse médiane par mois", tick: v => fmt(v, 0) + " j", ns: k3m.map(a => a[1]), nLabel: "livrées", color: "var(--s3)", refs: [{v: CIB["O2 K3 cible (hors routes critiques)"], c: "var(--goodText)"}], min: 0});
+  const vol = monthly(ix => ix.length);
+  const xs = vol.slice(0, 12).map((v, i) => i); const n = 12; const mx = mean(xs), my = mean(vol.slice(0, 12));
+  const bb = xs.reduce((s, x, i) => s + (x - mx) * (vol[i] - my), 0) / xs.reduce((s, x) => s + (x - mx) ** 2, 0); const aa = my - bb * mx;
+  const idx = vol.slice(0, 12).map((v, i) => v / (aa + bb * i));
+  lineChart(document.getElementById("c-k13"), idx, {aria: "Indice saisonnier 2017", tick: v => fmt(v, 2), color: "var(--s7)", refs: [{v: 1, dash: true}], h: 190, ns: vol.slice(0, 12), nLabel: "commandes", months: MON.slice(0, 12)});
+}
+function renderV2() {
+  const T = document.getElementById("v2-tiles"); T.replaceChildren();
+  tile(T, {k: "K5 · Remise à temps au transporteur", v: pct(K.k5), st: status(K.k5 * 100, REF["K5 % remise à temps"], CIB["O3 K5 cible"], true, K.k5n), t: `Réf. ${fmt(REF["K5 % remise à temps"])} % · cible ≥ ${fmt(CIB["O3 K5 cible"])} %`});
+  tile(T, {k: "K6 · Vendeurs actifs en zone rouge", v: pct(K.k6), st: status(K.k6 * 100, REF["K6 % zone rouge"], CIB["O3 K6 cible"], false, K.actifs.length, 30), t: `${K.actifs.length} vendeurs actifs (≥ ${K.seuil} couples) · cible ≤ ${fmt(CIB["O3 K6 cible"])} %`});
+  tile(T, {k: "K12 · Risque relatif si remise tardive", v: "× " + fmt(K.k12.lift, 1), t: `${pct(K.k12.prec)} de retards si signal, contre ${pct(K.k12.base)} sinon`});
+  document.getElementById("v2-sub").textContent = `Chaque point est un vendeur actif (≥ ${K.seuil} couples commande × vendeur sur la période). Zone teintée : plus de 20 % de remises tardives (zone rouge, seuil hypothèse).`;
+  // nuage
+  const host = document.getElementById("c-sellers"); host.replaceChildren();
+  const W = Math.max(360, Math.round(host.getBoundingClientRect().width) || 560), H = 320, ml = 44, mr = 12, mt = 10, mb = 34, iw = W - ml - mr, ih = H - mt - mb;
+  const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Vendeurs actifs : taux de remise tardive et note moyenne"});
+  const xmax = Math.max(.6, ...K.actifs.map(a => a.lh)) , x = v => ml + iw * v / xmax, y = v => mt + ih * (1 - (v - 1) / 4);
+  svg.append(el("rect", {x: x(.2), y: mt, width: x(xmax) - x(.2), height: ih, fill: "#fbeeee"}));
+  [1, 2, 3, 4, 5].forEach(v => { svg.append(el("line", {x1: ml, x2: W - mr, y1: y(v), y2: y(v), stroke: "var(--grid)"})); svg.append(el("text", {x: ml - 6, y: y(v) + 4, "text-anchor": "end", fill: "var(--muted)", "font-size": 11}, v)); });
+  for (let v = 0; v <= xmax + 1e-9; v += .1) { svg.append(el("text", {x: x(v), y: H - 16, "text-anchor": "middle", fill: "var(--muted)", "font-size": 11}, Math.round(v * 100) + " %")); }
+  svg.append(el("text", {x: ml + iw / 2, y: H - 2, "text-anchor": "middle", fill: "var(--ink2)", "font-size": 11.5}, "Part de remises tardives au transporteur"));
+  svg.append(el("text", {x: x(.2) + 6, y: mt + 14, fill: "var(--badText)", "font-size": 11.5}, "Zone rouge"));
+  K.actifs.forEach(a => { if (isNaN(a.note)) return; const c = el("circle", {cx: x(a.lh), cy: y(a.note), r: Math.max(4, Math.min(11, Math.sqrt(a.n) / 2.2)), fill: a.lh > .2 ? "var(--bad)" : "var(--s1)", "fill-opacity": .7, stroke: "var(--surface)", "stroke-width": 1.5}); c.addEventListener("pointermove", ev => showTip(ev, [pct(a.lh) + " de remises tardives", `Vendeur ${DI.vendeurs[a.s]} (${DI.vendeur_etat[a.s]}) · ${a.n} couples · note ${fmt(a.note, 2)}`])); c.addEventListener("pointerleave", hideTip); svg.append(c); });
+  host.append(svg);
+  const lg = h("div", "legend"); [["Vendeur hors zone rouge", "var(--s1)"], ["Vendeur en zone rouge", "var(--bad)"]].forEach(([n, c]) => { const s = h("span"); const sw = h("i", "sw"); sw.style.background = c; sw.style.borderRadius = "50%"; sw.style.width = "10px"; s.append(sw, document.createTextNode(n)); lg.append(s); }); const s3 = h("span", null, "Taille = volume"); lg.append(s3); host.append(lg);
+  const k5m = monthlyV(iv => { const R = iv.filter(i => V.lv[i] === 1 && V.lt[i] != null); return [1 - mean(R.map(i => V.lt[i])), R.length]; });
+  lineChart(document.getElementById("c-k5"), k5m.map(a => a[0] * 100), {aria: "Remise à temps par mois", tick: v => fmt(v, 1) + " %", ns: k5m.map(a => a[1]), nLabel: "couples", color: "var(--s2)", refs: [{v: CIB["O3 K5 cible"], c: "var(--goodText)"}, {v: REF["K5 % remise à temps"], dash: true}], h: 270});
+  const red = K.actifs.filter(a => a.lh > .2).sort((a, b) => b.n - a.n);
+  const tb = h("table"); const hr = h("tr"); ["Vendeur", "État", "Couples", "Remises tardives", "Note moyenne"].forEach((t, j) => { const th = h("th", j > 1 ? "num" : null, t); hr.append(th); }); tb.append(hr);
+  red.slice(0, 15).forEach(a => { const tr = h("tr"); [DI.vendeurs[a.s], DI.vendeur_etat[a.s], a.n.toLocaleString("fr-FR"), pct(a.lh), fmt(a.note, 2)].forEach((t, j) => tr.append(h("td", j > 1 ? "num" : null, t))); tb.append(tr); });
+  const host2 = document.getElementById("t-red"); host2.replaceChildren(tb); host2.append(h("p", "src", `${red.length} vendeurs en zone rouge sur ${K.actifs.length} actifs ; les 15 plus gros volumes sont affichés. Action U2 : plan d'amélioration avant tout avertissement.`));
+}
+function renderV3() {
+  const T = document.getElementById("v3-tiles"); T.replaceChildren();
+  tile(T, {k: "K7 · Retard des routes critiques", v: pct(K.k7), st: status(K.k7 * 100, REF["K7 % retard routes critiques"], CIB["O4 K7 cible"], false, K.k7n), t: `${K.k7n} commandes · réseau : ${pct(K.reseau)}`});
+  tile(T, {k: "K2 · Retard moyen quand il y a retard", v: fmt(K.k2, 1) + " j", t: `Référence ${fmt(REF["K2 retard moyen (j)"])} j · indicateur de gravité, sans cible`});
+  const under = K.k8.filter(r => r.p90 > 0), short = K.k8.filter(r => r.p90 <= -7);
+  tile(T, {k: "K8 · Routes raccourcissables", v: `${short.length} sur ${K.k8.length}`, t: `${under.length} route(s) sous-promise(s)${under.length ? " : " + under.slice(0, 3).map(r => r.r.replace(">", "→")).join(", ") + (under.length > 3 ? "…" : "") : ""} · détail ci-dessous`});
+  // heatmap État vendeur x région client
+  const regions = {N: ["AC", "AP", "AM", "PA", "RO", "RR", "TO"], NE: ["AL", "BA", "CE", "MA", "PB", "PE", "PI", "RN", "SE"], CO: ["DF", "GO", "MT", "MS"], SE: ["ES", "MG", "RJ", "SP"], S: ["PR", "RS", "SC"]};
+  const regName = {N: "Nord", NE: "Nord-Est", CO: "Centre-Ouest", SE: "Sud-Est", S: "Sud"}; const st2r = {}; for (const r in regions) regions[r].forEach(s => st2r[s] = r);
+  const iv = selV().filter(i => V.lv[i] === 1); const cell = new Map(); const sellerVol = new Map();
+  for (const i of iv) { const [ss, cs] = DI.routes[V.r[i]].split(">"); const key = ss + "|" + st2r[cs]; const e = cell.get(key) || [0, 0]; e[0]++; e[1] += V.late[i]; cell.set(key, e); sellerVol.set(ss, (sellerVol.get(ss) || 0) + 1); }
+  const rowsS = [...sellerVol.entries()].sort((a, b) => b[1] - a[1]).slice(0, 7).map(a => a[0]); const cols = ["SE", "S", "CO", "NE", "N"];
+  const host = document.getElementById("c-heat"); host.replaceChildren();
+  const W = Math.max(360, Math.round(host.getBoundingClientRect().width) || 640), ml = 120, cw = Math.min(150, (W - ml) / 5), rh = 30, H = rowsS.length * rh + 40; const svg = el("svg", {viewBox: `0 0 ${W} ${H}`, width: "100%", role: "img", "aria-label": "Taux de retard par État vendeur et région client"});
+  const ramp = ["#cde2fb", "#9ec5f4", "#6da7ec", "#3987e5", "#256abf", "#184f95", "#0d366b"]; const colr = v => ramp[Math.min(6, Math.floor(v / .025))];
+  cols.forEach((c, j) => svg.append(el("text", {x: ml + j * cw + cw / 2, y: 14, "text-anchor": "middle", fill: "var(--ink2)", "font-size": 12}, regName[c])));
+  rowsS.forEach((s, k) => { const yy = 22 + k * rh; svg.append(el("text", {x: ml - 10, y: yy + 19, "text-anchor": "end", fill: "var(--ink)", "font-size": 12}, "Vendeur " + s));
+    cols.forEach((c, j) => { const e = cell.get(s + "|" + c); const ok = e && e[0] >= 30; const v = ok ? e[1] / e[0] : null; const r = el("rect", {x: ml + j * cw + 1, y: yy + 1, width: cw - 2, height: rh - 2, rx: 3, fill: ok ? colr(v) : "#eceeea"}); svg.append(r);
+      svg.append(el("text", {x: ml + j * cw + cw / 2, y: yy + 19, "text-anchor": "middle", "font-size": 12, fill: ok ? (v >= .075 ? "#fff" : "#0b2a4a") : "var(--muted)"}, ok ? pct(v) : (e ? "n<30" : "–")));
+      r.addEventListener("pointermove", ev => showTip(ev, [ok ? pct(v) + " de retards" : "Volume insuffisant", `Vendeurs ${s} → clients ${regName[c]} · ${e ? e[0] : 0} commandes`])); r.addEventListener("pointerleave", hideTip); }); });
+  host.append(svg);
+  const lg = h("div", "legend"); [["< 2,5 %", ramp[0]], ["2,5-5 %", ramp[1]], ["5-7,5 %", ramp[2]], ["7,5-10 %", ramp[3]], ["10-12,5 %", ramp[4]], ["≥ 12,5 %", ramp[5]]].forEach(([n, c]) => { const s = h("span"); const sw = h("i", "sw"); sw.style.background = c; s.append(sw, document.createTextNode(n)); lg.append(s); }); host.append(lg);
+  const all8 = K.k8.slice().sort((a, b) => b.p90 - a.p90); const keep8 = all8.length > 20 ? all8.slice(0, 12).concat(all8.slice(-8)) : all8;
+  const rows = keep8.map(r => ({label: r.r.replace(">", " → "), v: r.p90, c: r.p90 > 0 ? "var(--bad)" : r.p90 <= -7 ? "var(--s3)" : "var(--none)", tip: [fmt(r.p90, 1) + " j (90ᵉ centile)", `${r.r.replace(">", " → ")} · ${r.n} livrées · ${pct(r.late)} de retards`]}));
+  hbar(document.getElementById("c-k8"), rows, {min: Math.min(-10, ...rows.map(r => r.v)) - 1, max: Math.max(5, ...rows.map(r => r.v)) + 2, tick: v => fmt(v, 0) + " j", aria: "Calibrage de la promesse par route", ticks: [-7]});
+  const lg2 = document.getElementById("k8-legend"); lg2.replaceChildren(); if (all8.length > 20) lg2.append(h("span", null, `${all8.length - 20} routes intermédiaires masquées (affichées : les 12 plus hautes et les 8 plus basses)`)); [["Sous-promise (allonger la promesse)", "var(--bad)"], ["Raccourcissable (90ᵉ centile ≤ −7 j)", "var(--s3)"], ["Neutre", "var(--none)"]].forEach(([n, c]) => { const s = h("span"); const sw = h("i", "sw"); sw.style.background = c; s.append(sw, document.createTextNode(n)); lg2.append(s); });
+}
+function renderV4() {
+  const T = document.getElementById("v4-tiles"); T.replaceChildren();
+  tile(T, {k: "K9 · Avis négatifs (1-2)", v: pct(K.k9), st: status(K.k9 * 100, REF["K9 % avis négatifs"], CIB["OG K9 cible (dérivée de O1)"], false, K.nL), t: `Réf. ${fmt(REF["K9 % avis négatifs"])} % · cible ≤ ${fmt(CIB["OG K9 cible (dérivée de O1)"])} %`});
+  tile(T, {k: "K10 · Avis négatifs si retard", v: pct(K.k10), st: status(K.k10 * 100, REF["K10 % négatifs | retard"], CIB["O5 K10 cible"], false, K.k10n), t: `Si à l'heure : ${pct(K.k10b)} · ${K.k10n} avis en retard`});
+  tile(T, {k: "Avis créés avant la livraison (retards)", v: pct(K.k10pre.share), t: "L'enquête part souvent avant la réception du colis"});
+  tile(T, {k: "K11 · Note moyenne", v: fmt(K.k11, 2), t: `Référence ${fmt(REF["K11 note moyenne"], 2)} · complément, sans cible`});
+  const buckets = [["≤ −15 j", -1e9, -15], ["−14 à −8", -14, -8], ["−7 à −1", -7, -1], ["0 (jour J)", 0, 0], ["+1 à +3", 1, 3], ["+4 à +7", 4, 7], ["+8 à +14", 8, 14], ["> +14 j", 15, 1e9]];
+  const rows = buckets.map(([lab, a, b]) => { const s = K.cliff.filter(i => O.rj[i] >= a && O.rj[i] <= b); const v = mean(s.map(i => O.n[i] <= 2 ? 1 : 0)); return {label: lab, v: v * 100, c: a > 0 ? "var(--bad)" : "var(--s1)", tip: [pct(v) + " d'avis négatifs", `${lab} · ${s.length.toLocaleString("fr-FR")} commandes avec avis`]}; });
+  hbar(document.getElementById("c-cliff"), rows, {min: 0, max: 100, tick: v => fmt(v, 0) + " %", aria: "Avis négatifs selon l'écart à la date promise", ml: 100});
+  const pr = [{label: `Avant livraison (${pct(K.k10pre.share, 0)} des avis)`, v: K.k10pre.neg * 100, c: "var(--bad)", tip: [pct(K.k10pre.neg) + " négatifs", `${K.k10pre.n} avis créés avant la livraison`]}, {label: "Après livraison", v: K.k10post.neg * 100, c: "var(--s1)", tip: [pct(K.k10post.neg) + " négatifs", `${K.k10post.n} avis créés après la livraison`]}, {label: "Commandes à l'heure", v: K.k10b * 100, c: "var(--none)", tip: [pct(K.k10b) + " négatifs", "Référence de comparaison"]}];
+  hbar(document.getElementById("c-pre"), pr, {min: 0, max: 100, tick: v => fmt(v, 0) + " %", aria: "Avis négatifs avant et après livraison", ml: 220});
+  document.getElementById("c-pre").append(Object.assign(h("p", "callout"), {textContent: "Pour une commande en retard, la note reflète surtout la promesse non tenue : contacter le client avant l'envoi de l'enquête est l'action d'U4 (O5)."}));
+  const k = K.k12; document.getElementById("k12-sub").textContent = `Signal : la date limite d'expédition est dépassée (${F.th === 1 ? "de plus d'un jour" : "même d'une heure"}). Simulation a posteriori sur la période choisie : ce n'est pas un système en temps réel.`;
+  const host = document.getElementById("k12"); host.replaceChildren(); const tl = h("div", "tiles");
+  tile(tl, {k: "Commandes signalées", v: pct(k.share), t: `${k.nsig.toLocaleString("fr-FR")} commandes, dont ${k.nsigUndel} jamais livrées`});
+  tile(tl, {k: "Précision : retard si signal", v: pct(k.prec), t: `Sans signal : ${pct(k.base)} · risque × ${fmt(k.lift, 1)}`});
+  tile(tl, {k: "Couverture : retards précédés du signal", v: pct(k.cov), t: "Les autres retards viennent probablement du transport (hypothèse)"});
+  tile(tl, {k: "Délai pour agir (référence)", v: fmt(F.th === 1 ? REF["K12 seuil >1 j anticipation médiane date limite->promise (j)"] : REF["K12 seuil >0 j anticipation médiane date limite->promise (j)"], 1) + " j", t: "Médiane entre la date limite et la date promise (commandes en retard)"});
+  host.append(tl);
+  host.append(Object.assign(h("p", "callout warn"), {textContent: "Signal précoce mais imparfait : plus de 80 % des commandes signalées arrivent finalement à l'heure. Seuil recommandé : plus d'un jour pour contacter le client (U4), dès la première heure pour relancer le vendeur (U2, action peu coûteuse)."}));
+  const tb = h("table"); const hr = h("tr"); ["Commande (8 car.)", "Mois d'achat", "État client", "Statut", "En retard ?", "Note"].forEach(t => hr.append(h("th", null, t))); tb.append(hr);
+  k.sample.slice(0, 8).forEach(i => { const tr = h("tr"); [O.id[i], monthLabel(MON[O.m[i]]), DI.etats[O.st[i]] || "–", DI.statuts[O.s[i]], O.lv[i] === 1 ? (O.late[i] ? "Oui" : "Non") : "Non livrée", O.n[i] ?? "–"].map((v, j) => j === 3 ? (STAT_FR[v] || v) : v).forEach(t => tr.append(h("td", null, String(t)))); tb.append(tr); });
+  const cap = h("p", "src", "Extrait de la liste qu'U4 aurait reçue : les 8 premières commandes signalées, dans l'ordre des données (pas de sélection)."); host.append(cap, tb);
+}
+function renderQuality() {
+  const mk = (rows, cols, labels) => { const tb = h("table"); const hr = h("tr"); labels.forEach(l => hr.append(h("th", null, l))); tb.append(hr); rows.forEach(r => { const tr = h("tr"); cols.forEach(c => tr.append(h("td", null, String(r[c])))); tb.append(tr); }); return tb; };
+  document.getElementById("t-qc").replaceChildren(mk(DATA.qc, ["controle", "attendu", "obtenu", "statut"], ["Contrôle", "Attendu", "Obtenu", "Statut"]));
+  document.getElementById("t-journal").replaceChildren(mk(DATA.journal, ["etape", "regle", "table", "lignes_avant", "lignes_apres", "justification"], ["Phase", "Règle", "Table", "Lignes avant", "Lignes après", "Justification"]));
+}
+function show(v) { if (location.hash.slice(1) !== v && /^v[1-5]$/.test(v)) { try { history.replaceState(null, "", "#" + v); } catch (e) {} } document.querySelectorAll(".view").forEach(s => s.classList.toggle("on", s.id === v)); render(); document.querySelectorAll("nav button").forEach(b => b.toggleAttribute("aria-current", b.dataset.view === v)); document.querySelectorAll("nav button[aria-current]").forEach(b => b.setAttribute("aria-current", "page")); window.scrollTo(0, 0); }
+document.querySelectorAll("nav button").forEach(b => b.addEventListener("click", () => show(b.dataset.view)));
+function fillSelect(id, opts, val) { const s = document.getElementById(id); opts.forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; s.append(o); }); s.value = val; }
+fillSelect("f-p", [[0, "Référence · janv.-août 2017"], [2, "Objectif · janv.-août 2018"], [1, "Contexte · sept.-déc. 2017"], [-1, "Toute la période"]], 0);
+fillSelect("f-st", [[-1, "Tous les États"]].concat(DI.etats.map((s, i) => [i, s])), -1);
+fillSelect("f-c", [[-1, "Toutes les catégories"]].concat(DI.categories.map((c, i) => [i, c.replaceAll("_", " ")])), -1);
+["f-p", "f-st", "f-c", "f-th"].forEach(id => document.getElementById(id).addEventListener("change", e => { F[id.slice(2)] = +e.target.value; render(); }));
+const params = new URLSearchParams(location.search); ["p", "st", "c", "th"].forEach(k => { if (params.has(k)) { F[k] = +params.get(k); document.getElementById("f-" + k).value = F[k]; } });
+renderQuality(); render(); const hv = () => { const v = location.hash.slice(1); if (/^v[1-5]$/.test(v)) show(v); }; if (params.has("view")) show(params.get("view")); else hv(); addEventListener("hashchange", hv);
+</script>
+</body>
+</html>

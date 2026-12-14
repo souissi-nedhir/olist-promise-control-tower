@@ -1,0 +1,215 @@
+{
+ "tables": {
+  "orders": {
+   "fichier": "olist_orders_dataset.csv",
+   "lignes": 99441,
+   "colonnes": 8,
+   "doublons_lignes_completes": 0,
+   "manquants": {
+    "order_approved_at": 160,
+    "order_delivered_carrier_date": 1783,
+    "order_delivered_customer_date": 2965
+   },
+   "cle_candidate": [
+    "order_id"
+   ],
+   "cle_unique": true,
+   "doublons_cle": 0
+  },
+  "order_items": {
+   "fichier": "olist_order_items_dataset.csv",
+   "lignes": 112650,
+   "colonnes": 7,
+   "doublons_lignes_completes": 0,
+   "manquants": {},
+   "cle_candidate": [
+    "order_id",
+    "order_item_id"
+   ],
+   "cle_unique": true,
+   "doublons_cle": 0
+  },
+  "order_payments": {
+   "fichier": "olist_order_payments_dataset.csv",
+   "lignes": 103886,
+   "colonnes": 5,
+   "doublons_lignes_completes": 0,
+   "manquants": {},
+   "cle_candidate": [
+    "order_id",
+    "payment_sequential"
+   ],
+   "cle_unique": true,
+   "doublons_cle": 0
+  },
+  "order_reviews": {
+   "fichier": "olist_order_reviews_dataset.csv",
+   "lignes": 99224,
+   "colonnes": 7,
+   "doublons_lignes_completes": 0,
+   "manquants": {
+    "review_comment_title": 87656,
+    "review_comment_message": 58247
+   },
+   "cle_candidate": [
+    "review_id",
+    "order_id"
+   ],
+   "cle_unique": true,
+   "doublons_cle": 0
+  },
+  "customers": {
+   "fichier": "olist_customers_dataset.csv",
+   "lignes": 99441,
+   "colonnes": 5,
+   "doublons_lignes_completes": 0,
+   "manquants": {},
+   "cle_candidate": [
+    "customer_id"
+   ],
+   "cle_unique": true,
+   "doublons_cle": 0
+  },
+  "sellers": {
+   "fichier": "olist_sellers_dataset.csv",
+   "lignes": 3095,
+   "colonnes": 4,
+   "doublons_lignes_completes": 0,
+   "manquants": {},
+   "cle_candidate": [
+    "seller_id"
+   ],
+   "cle_unique": true,
+   "doublons_cle": 0
+  },
+  "products": {
+   "fichier": "olist_products_dataset.csv",
+   "lignes": 32951,
+   "colonnes": 9,
+   "doublons_lignes_completes": 0,
+   "manquants": {
+    "product_category_name": 610,
+    "product_name_lenght": 610,
+    "product_description_lenght": 610,
+    "product_photos_qty": 610,
+    "product_weight_g": 2,
+    "product_length_cm": 2,
+    "product_height_cm": 2,
+    "product_width_cm": 2
+   },
+   "cle_candidate": [
+    "product_id"
+   ],
+   "cle_unique": true,
+   "doublons_cle": 0
+  },
+  "geolocation": {
+   "fichier": "olist_geolocation_dataset.csv",
+   "lignes": 1000163,
+   "colonnes": 5,
+   "doublons_lignes_completes": 261831,
+   "manquants": {}
+  },
+  "category_translation": {
+   "fichier": "product_category_name_translation.csv",
+   "lignes": 71,
+   "colonnes": 2,
+   "doublons_lignes_completes": 0,
+   "manquants": {},
+   "cle_candidate": [
+    "product_category_name"
+   ],
+   "cle_unique": true,
+   "doublons_cle": 0
+  }
+ },
+ "relations": {
+  "order_items.order_id -> orders.order_id": {
+   "orphelins": 0
+  },
+  "order_payments.order_id -> orders.order_id": {
+   "orphelins": 0
+  },
+  "order_reviews.order_id -> orders.order_id": {
+   "orphelins": 0
+  },
+  "orders.customer_id -> customers.customer_id": {
+   "orphelins": 0
+  },
+  "order_items.seller_id -> sellers.seller_id": {
+   "orphelins": 0
+  },
+  "order_items.product_id -> products.product_id": {
+   "orphelins": 0
+  },
+  "products.product_category_name -> category_translation.product_category_name": {
+   "orphelins": 623
+  },
+  "orders sans article": 775,
+  "orders sans paiement": 1,
+  "orders sans avis": 768,
+  "clients (customer_id) par customer_unique_id >1": 2997
+ },
+ "anomalies": {
+  "delivered_sans_date_livraison": 8,
+  "non_delivered_avec_date_livraison": 6,
+  "validation_avant_achat": 0,
+  "remise_transporteur_avant_validation": 1359,
+  "remise_transporteur_avant_achat": 166,
+  "livraison_avant_remise_transporteur": 23,
+  "promis_avant_achat": 0,
+  "delai_livraison_jours_quantiles": {
+   "0.5": 10.0,
+   "0.9": 23.0,
+   "0.99": 46.0,
+   "1.0": 209.0
+  },
+  "delai_livraison_sup_60j": 288,
+  "periode_achat": [
+   "2016-09-04 21:15:19",
+   "2018-10-17 17:30:18"
+  ],
+  "prix_quantiles": {
+   "0.5": 74.99,
+   "0.99": 890.0,
+   "1.0": 6735.0
+  },
+  "fret_zero": 383,
+  "paiement_valeur_zero": 9,
+  "paiement_type_not_defined": 3,
+  "ecart_paiement_vs_articles_sup_1BRL": 312,
+  "avis_par_commande_>1": 547,
+  "review_id_partage_entre_commandes": 789,
+  "avis_score_distribution": {
+   "1": 11424,
+   "2": 3151,
+   "3": 8179,
+   "4": 19142,
+   "5": 57328
+  },
+  "avis_commentaire_present_pct": 41.3,
+  "produits_sans_categorie": 610,
+  "categories_sans_traduction": [
+   "pc_gamer",
+   "portateis_cozinha_e_preparadores_de_alimentos"
+  ],
+  "geo_lignes": 1000163,
+  "geo_doublons_complets": 261831,
+  "geo_prefixes_uniques": 19015,
+  "geo_points_par_prefixe_median": 29.0,
+  "geo_points_hors_bresil": 42,
+  "geo_prefixe_multi_etats": 8,
+  "clients_prefixe_absent_geo": 279,
+  "vendeurs_prefixe_absent_geo": 8,
+  "statuts_commande": {
+   "delivered": 96478,
+   "shipped": 1107,
+   "canceled": 625,
+   "unavailable": 609,
+   "invoiced": 314,
+   "processing": 301,
+   "created": 5,
+   "approved": 2
+  }
+ }
+}

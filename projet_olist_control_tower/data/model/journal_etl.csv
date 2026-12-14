@@ -1,0 +1,31 @@
+etape,regle,table,lignes_avant,lignes_apres,impact,justification
+E,Lecture du fichier brut,orders,99441,99441,0,Extraction sans modification
+E,Lecture du fichier brut,order_items,112650,112650,0,Extraction sans modification
+E,Lecture du fichier brut,order_reviews,99224,99224,0,Extraction sans modification
+E,Lecture du fichier brut,customers,99441,99441,0,Extraction sans modification
+E,Lecture du fichier brut,sellers,3095,3095,0,Extraction sans modification
+E,Lecture du fichier brut,products,32951,32951,0,Extraction sans modification
+E,Lecture du fichier brut,geolocation,1000163,1000163,0,Extraction sans modification
+T1,"Étiquette de période (mois d'achat) : référence janv.-août 2017, contexte sept.-déc. 2017, objectif janv.-août 2018 ; 2016 et sept.-oct. 2018 hors périmètre",orders,99441,99092,349,Référence sur les mêmes mois que l'objectif pour neutraliser la saisonnalité (pic de novembre) ; mois quasi vides exclus
+T2,Date de remise au transporteur antérieure à l'achat -> date invalidée (NaN),orders,97658,97492,166,Impossible physiquement ; erreur de saisie probable
+T2,"Remise antérieure à la validation -> conservée, signalée, exclue du segment 'vendeur' de K4",orders,1193,1193,0,Plausible si la validation du paiement est enregistrée en retard ; la date de remise reste utilisable pour K5
+T2,"Livraison antérieure à la remise -> conservée, signalée, exclue du segment 'transport' de K4",orders,23,23,0,Incohérence de dates isolée
+T3,Population 'livrée' = statut delivered ET date de livraison renseignée,orders,96478,96470,8,8 commandes delivered sans date ; 6 non-delivered avec date restent exclues (le statut prime)
+T4,Délais > 60 j conservés et signalés (pas supprimés),orders,306,306,0,Expériences client réelles ; les indicateurs reposent sur des médianes ou des taux
+T5,Un avis par commande = le plus récemment répondu,order_reviews,99224,98673,551,547 commandes ont plusieurs avis ; évite le double comptage dans K9-K11
+T5,Indicateur avis_avant_livraison (enquête créée avant la livraison effective),orders,98673,98673,0,"74,5 % des avis des commandes en retard sont créés avant livraison (revue indépendante) : K10 est éclaté"
+T6,Ajout manuel de 2 traductions de catégories manquantes,category_translation,71,73,-2,13 produits sinon sans libellé
+T6,Produits sans catégorie -> 'unknown' (conservés),products,32951,32951,0,610 produits ; les supprimer retirerait des commandes
+T7,Agrégation articles -> commande x vendeur (date limite = la plus tardive du vendeur),order_items,112650,100010,12640,Grain des indicateurs vendeurs et routes (K5-K8) ; une date de remise unique par commande
+T7,Catégorie et vendeur principaux de la commande = ceux de l'article le plus cher,order_items,98666,98666,0,Permet un filtre catégorie au grain commande sans double comptage
+T7,Commandes sans article conservées et signalées,orders,775,775,0,"775 commandes, quasi toutes annulées ou indisponibles ; hors des indicateurs vendeurs"
+T8,"Routes critiques figées sur la référence janv.-août 2017 (>=100 cmd, retard > 2 x réseau) : MG>BA, SP>PE, SP>SC",routes,295,3,292,La liste ne doit pas être re-sélectionnée sur la période d'évaluation
+T8,Suppression des doublons exacts de géolocalisation,geolocation,1000163,738332,261831,Lignes strictement identiques
+T8,Suppression des points hors du Brésil (boîte englobante),geolocation,738332,738299,33,Coordonnées aberrantes (ex. Europe)
+T8,Agrégation au niveau État (médiane lat/lng) après cohérence préfixe/État,geolocation,738291,27,738264,Le grain préfixe est bruité (29 points/préfixe en médiane) ; le tableau de bord n'a besoin que de l'État
+L,Chargement,fact_commande,99441,99441,0,CSV + SQLite
+L,Chargement,fact_commande_vendeur,100010,100010,0,CSV + SQLite
+L,Chargement,dim_vendeur,3095,3095,0,CSV + SQLite
+L,Chargement,dim_etat,27,27,0,CSV + SQLite
+L,Chargement,dim_route,295,295,0,CSV + SQLite
+L,Chargement,dim_mois,25,25,0,CSV + SQLite

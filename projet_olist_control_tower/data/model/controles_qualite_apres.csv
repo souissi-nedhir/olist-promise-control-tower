@@ -1,0 +1,23 @@
+controle,attendu,obtenu,statut
+Lignes fact_commande = commandes brutes,99441,99441,OK
+Clé id_commande unique,0,0,OK
+"Lignes fact_commande_vendeur = couples (commande, vendeur) bruts",100010,100010,OK
+"Clé (commande, vendeur) unique",0,0,OK
+Somme des prix conservée (BRL),13591643.7,13591643.7,OK
+Somme du fret conservée (BRL),2256599.44,2256599.44,OK
+Somme des prix conservée au grain commande x vendeur,13591643.7,13591643.7,OK
+Commandes avec avis = commandes distinctes dans reviews,98673,98673,OK
+Livrée valide sans date de livraison,0,0,OK
+Vendeurs inconnus dans fact_commande_vendeur,0,0,OK
+en_retard renseigné pour toutes les livrées valides,96470,96470,OK
+"Note d'avis dans [1,5]",True,True,OK
+Segments K4 sans valeur négative,True,True,OK
+Recalcul K1 % à l'heure (attendu 96.5),96.5,96.5,OK
+Recalcul K3 marge médiane (attendu 14.0),14.0,14.0,OK
+Recalcul K5 % remise à temps (attendu 91.32),91.32,91.32,OK
+Recalcul K6 % zone rouge (>=16 couples) (attendu 15.31),15.31,15.31,OK
+Recalcul K7 % retard routes critiques (attendu 8.05),8.05,8.05,OK
+Recalcul K9 % avis négatifs (attendu 10.59),10.59,10.59,OK
+Recalcul K10 % négatifs | retard (attendu 57.84),57.84,57.84,OK
+Recalcul K12 précision (attendu 12.3),12.3,12.3,OK
+Recalcul K12 couverture (attendu 30.3),30.3,30.3,OK
