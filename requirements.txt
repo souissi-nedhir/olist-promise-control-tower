@@ -1,0 +1,6 @@
+# Core pipeline (profile_raw.py, etl_olist.py, qc_post.py, kpi_v2.py, kpi_check.py, build_dashboard_data.py, build_powerbi.py)
+pandas
+numpy
+
+# Optional: automated UI verification & screenshot regeneration (scripts/test_dashboard.py)
+# playwright
